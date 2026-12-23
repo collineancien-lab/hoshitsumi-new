@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ほしつみ</title>
   <style>
-    body {
+    body
+    {
       margin: 0;
       min-height: 100vh;
       display: grid;
@@ -16,20 +17,23 @@
       text-align: center;
     }
 
-    main {
+    main 
+    {
       box-sizing: border-box;
       width: min(100%, 360px);
       padding: 32px 16px;
     }
 
-    h1 {
+    h1 
+    {
       margin: 0 0 48px;
       font-size: 40px;
       letter-spacing: 0.15em;
     }
 
     /* 瓶の胴は枠線と丸みで描く */
-    .jar {
+    .jar 
+    {
       position: relative;
       box-sizing: border-box;
       width: 210px;
@@ -41,7 +45,8 @@
     }
 
     /* 瓶の口を胴の上に重ねる */
-    .jar::before {
+    .jar::before 
+    {
       content: "";
       position: absolute;
       top: -24px;
@@ -55,7 +60,8 @@
     }
 
     /* 星の位置は JavaScript で決める */
-    .star {
+    .star 
+    {
       position: absolute;
       width: 48px;
       height: 48px;
@@ -69,17 +75,20 @@
     .pink   { --mood-color: #ff9fc5; }
 
     .star,
-    .mood-button {
+    .mood-button 
+    {
       color: var(--mood-color);
     }
 
     /* 瓶の下に入力欄とボタンを並べる */
-    .diary {
+    .diary 
+    {
       margin-top: 24px;
       text-align: left;
     }
 
-    textarea {
+    textarea 
+    {
       box-sizing: border-box;
       width: 100%;
       min-height: 88px;
@@ -93,23 +102,27 @@
       font: inherit;
     }
 
-    fieldset {
+    fieldset 
+    {
       margin: 12px 0 16px;
       padding: 0;
       border: 0;
     }
 
-    legend {
+    legend 
+    {
       margin-bottom: 8px;
     }
 
-    .mood-buttons {
+    .mood-buttons 
+    {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
 
-    button {
+    button 
+    {
       padding: 8px 12px;
       border: 1px solid currentColor;
       border-radius: 12px;
@@ -119,18 +132,21 @@
     }
 
     /* 選んだ気分のボタンだけ背景を塗る */
-    .mood-button[aria-pressed="true"] {
+    .mood-button[aria-pressed="true"] 
+    {
       background: var(--mood-color);
       color: #151733;
     }
 
-    .add-star {
+    .add-star 
+    {
       width: 100%;
       background: #d8c9ff;
       color: #151733;
     }
 
-    .add-star:disabled {
+    .add-star:disabled 
+    {
       opacity: 0.55;
       cursor: default;
     }
@@ -174,12 +190,15 @@
     // 選んだ気分の色を入れておく
     let selectedColor = "";
 
-    moodButtons.forEach((button) => {
-      button.addEventListener("click", () => {
+    moodButtons.forEach((button) => 
+    {
+      button.addEventListener("click", () => 
+      {
         selectedColor = button.dataset.color;
 
         // 押したボタンだけを選択状態にする
-        moodButtons.forEach((moodButton) => {
+        moodButtons.forEach((moodButton) => 
+        {
           moodButton.setAttribute("aria-pressed", moodButton === button);
         });
 
@@ -187,7 +206,8 @@
       });
     });
 
-    addStarButton.addEventListener("click", () => {
+    addStarButton.addEventListener("click", () => 
+    {
       // 選んだ色で、新しい星を1つ作る
       const star = document.createElement("span");
       star.classList.add("star", selectedColor);
