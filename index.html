@@ -16,6 +16,12 @@
       text-align: center;
     }
 
+    main {
+      box-sizing: border-box;
+      width: min(100%, 360px);
+      padding: 32px 16px;
+    }
+
     h1 {
       margin: 0 0 48px;
       font-size: 40px;
@@ -48,43 +54,159 @@
       background: #393153;
     }
 
-    /* 瓶の内側を基準に星を並べる */
+    /* 星の位置は JavaScript で決める */
     .star {
       position: absolute;
+      width: 48px;
+      height: 48px;
       font-size: 48px;
-      line-height: 1;
+      line-height: 48px;
     }
 
-    .star-yellow {
-      top: 54px;
-      left: 78px;
-      color: #ffdc7e;
-      transform: rotate(-12deg);
+    /* 星と気分ボタンで同じ色を使う */
+    .yellow { --mood-color: #ffdc7e; }
+    .blue   { --mood-color: #9fe3ff; }
+    .pink   { --mood-color: #ff9fc5; }
+
+    .star,
+    .mood-button {
+      color: var(--mood-color);
     }
 
-    .star-pink {
-      top: 125px;
-      left: 38px;
-      color: #ff9fc5;
-      transform: rotate(-16deg);
+    /* 瓶の下に入力欄とボタンを並べる */
+    .diary {
+      margin-top: 24px;
+      text-align: left;
     }
 
-    .star-blue {
-      top: 135px;
-      right: 33px;
-      color: #9fe3ff;
-      transform: rotate(14deg);
+    textarea {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 88px;
+      margin-top: 8px;
+      padding: 12px;
+      resize: vertical;
+      border: 1px solid #d8c9ff;
+      border-radius: 12px;
+      background: #ffffff12;
+      color: inherit;
+      font: inherit;
+    }
+
+    fieldset {
+      margin: 12px 0 16px;
+      padding: 0;
+      border: 0;
+    }
+
+    legend {
+      margin-bottom: 8px;
+    }
+
+    .mood-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      padding: 8px 12px;
+      border: 1px solid currentColor;
+      border-radius: 12px;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    /* 選んだ気分のボタンだけ背景を塗る */
+    .mood-button[aria-pressed="true"] {
+      background: var(--mood-color);
+      color: #151733;
+    }
+
+    .add-star {
+      width: 100%;
+      background: #d8c9ff;
+      color: #151733;
+    }
+
+    .add-star:disabled {
+      opacity: 0.55;
+      cursor: default;
     }
   </style>
 </head>
 <body>
   <main>
     <h1>ほしつみ</h1>
-    <div class="jar" role="img" aria-label="黄色、ピンク、水色の星が入った瓶">
-      <span class="star star-yellow" aria-hidden="true">★</span>
-      <span class="star star-pink" aria-hidden="true">★</span>
-      <span class="star star-blue" aria-hidden="true">★</span>
-    </div>
+
+    <!-- 星はボタンを押したときに追加する -->
+    <div id="jar" class="jar" role="img" aria-label="星が0個入った瓶"></div>
+
+    <section class="diary" aria-label="日記と気分">
+      <label for="diary">日記</label>
+      <textarea id="diary" rows="3"></textarea>
+
+      <fieldset>
+        <legend>気分</legend>
+        <div class="mood-buttons">
+          <button type="button" class="mood-button yellow"
+                  data-color="yellow" aria-pressed="false">うれしい</button>
+          <button type="button" class="mood-button blue"
+                  data-color="blue" aria-pressed="false">モヤモヤ</button>
+          <button type="button" class="mood-button pink"
+                  data-color="pink" aria-pressed="false">つかれた</button>
+        </div>
+      </fieldset>
+
+      <!-- 気分を選ぶと押せるようになる -->
+      <button type="button" id="add-star" class="add-star" disabled>
+        星にする
+      </button>
+    </section>
   </main>
+
+  <script>
+    const jar = document.querySelector("#jar");
+    const moodButtons = document.querySelectorAll(".mood-button");
+    const addStarButton = document.querySelector("#add-star");
+
+    // 選んだ気分の色を入れておく
+    let selectedColor = "";
+
+    moodButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        selectedColor = button.dataset.color;
+
+        // 押したボタンだけを選択状態にする
+        moodButtons.forEach((moodButton) => {
+          moodButton.setAttribute("aria-pressed", moodButton === button);
+        });
+
+        addStarButton.disabled = false;
+      });
+    });
+
+    addStarButton.addEventListener("click", () => {
+      // 選んだ色で、新しい星を1つ作る
+      const star = document.createElement("span");
+      star.classList.add("star", selectedColor);
+      star.textContent = "★";
+      star.setAttribute("aria-hidden", "true");
+
+      // 丸い角からはみ出さないよう、内側に余白を取る
+      const starSize = 48;
+      const padding = 24;
+      const availableWidth = jar.clientWidth - starSize - padding * 2;
+      const availableHeight = jar.clientHeight - starSize - padding * 2;
+
+      // 横と縦の位置をそれぞれランダムに決める
+      star.style.left = `${padding + Math.random() * availableWidth}px`;
+      star.style.top = `${padding + Math.random() * availableHeight}px`;
+
+      jar.append(star);
+      jar.setAttribute("aria-label", `星が${jar.childElementCount}個入った瓶`);
+    });
+  </script>
 </body>
 </html>
