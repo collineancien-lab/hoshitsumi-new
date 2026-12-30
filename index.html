@@ -1,293 +1,118 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ほしつみ</title>
-  <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: linear-gradient(#151733, #30264e);
-      color: #fff3e2;
-      font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
-      text-align: center;
+// HTML の中から、読み取ったり操作したりする部品を取得する
+const jar = document.querySelector("#jar");
+const diaryInput = document.querySelector("#diary");
+const randomDiary = document.querySelector("#random-diary");
+const moodButtons = document.querySelectorAll(".mood-button");
+const addStarButton = document.querySelector("#add-star");
+
+// localStorage では、この名前で日記の一覧を読み書きする
+const storageKey = "hoshitsumi-diaries";
+const moodColors = ["yellow", "blue", "pink"];
+
+// ページを開いた直後は、まだ気分の色が選ばれていない
+let selectedColor = "";
+
+function loadDiaries() {
+  try {
+    // localStorage には文字列で保存されているので、日記の配列に戻す
+    // まだ保存していなければ、空の配列から始める
+    const savedText = localStorage.getItem(storageKey);
+    const savedDiaries = JSON.parse(savedText ?? "[]");
+
+    if (!Array.isArray(savedDiaries)) {
+      return [];
     }
 
-    main {
-      box-sizing: border-box;
-      width: min(100%, 360px);
-      padding: 32px 16px;
-    }
+    // 空でない日記の文と、使える気分の色がそろった項目を読み込む
+    return savedDiaries.filter((diary) =>
+      diary &&
+      typeof diary.text === "string" &&
+      diary.text.trim() !== "" &&
+      moodColors.includes(diary.color)
+    );
+  } catch {
+    // 保存内容を読み込めない場合は、空の瓶を表示する
+    return [];
+  }
+}
 
-    h1 {
-      margin: 0 0 48px;
-      font-size: 40px;
-      letter-spacing: 0.15em;
-    }
+function addStar(color) {
+  // 星を表す span を作り、色に対応する CSS クラスを付ける
+  const star = document.createElement("span");
+  star.classList.add("star", color);
+  star.textContent = "★";
+  star.setAttribute("aria-hidden", "true");
 
-    /* 瓶はボタンにして、クリックでもキーボードでも押せるようにする */
-    .jar {
-      position: relative;
-      box-sizing: border-box;
-      display: block;
-      width: 210px;
-      height: 235px;
-      margin: 0 auto;
-      padding: 0;
-      border: 4px solid #d8c9ff;
-      border-radius: 45px 45px 35px 35px;
-      background: #ffffff12;
-    }
+  // 星の大きさと両側の余白を引いて、星を動かせる範囲を求める
+  const starSize = 48;
+  const padding = 24;
+  const availableWidth = jar.clientWidth - starSize - padding * 2;
+  const availableHeight = jar.clientHeight - starSize - padding * 2;
 
-    /* 瓶の口を胴の上に重ねる */
-    .jar::before {
-      content: "";
-      position: absolute;
-      top: -24px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 100px;
-      height: 20px;
-      border: 4px solid #d8c9ff;
-      border-radius: 10px;
-      background: #393153;
-    }
+  // 丸い角を避けるための余白を残し、横と縦の位置を別々に選ぶ
+  star.style.left = `${padding + Math.random() * availableWidth}px`;
+  star.style.top = `${padding + Math.random() * availableHeight}px`;
 
-    /* 星の位置は JavaScript で決める */
-    .star {
-      position: absolute;
-      width: 48px;
-      height: 48px;
-      font-size: 48px;
-      line-height: 48px;
-    }
+  // 瓶に星を飾り、読み上げ用のラベルも実際の星の数に合わせる
+  jar.append(star);
+  jar.setAttribute(
+    "aria-label",
+    `星が${jar.childElementCount}個入った瓶。日記をランダムに表示`
+  );
+}
 
-    /* 星と気分ボタンで同じ色を使う */
-    .yellow { --mood-color: #ffdc7e; }
-    .blue   { --mood-color: #9fe3ff; }
-    .pink   { --mood-color: #ff9fc5; }
+// ページを開いたら、保存した日記1件につき星を1個表示する
+const diaries = loadDiaries();
+diaries.forEach((diary) => addStar(diary.color));
 
-    .star,
-    .mood-button {
-      color: var(--mood-color);
-    }
+moodButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    // 押したボタンの data-color から、次に作る星の色を取得する
+    selectedColor = button.dataset.color;
 
-    /* 日記の改行を残し、長い文は折り返す */
-    .random-diary {
-      margin: 12px 0 0;
-      font-size: 14px;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    /* 表示する日記がなければ、空の表示欄は場所を取らない */
-    .random-diary:empty {
-      margin: 0;
-    }
-
-    .diary {
-      margin-top: 24px;
-      text-align: left;
-    }
-
-    textarea {
-      box-sizing: border-box;
-      width: 100%;
-      min-height: 88px;
-      margin-top: 8px;
-      padding: 12px;
-      resize: vertical;
-      border: 1px solid #d8c9ff;
-      border-radius: 12px;
-      background: #ffffff12;
-      color: inherit;
-      font: inherit;
-    }
-
-    fieldset {
-      margin: 12px 0 16px;
-      padding: 0;
-      border: 0;
-    }
-
-    legend {
-      margin-bottom: 8px;
-    }
-
-    .mood-buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    button {
-      padding: 8px 12px;
-      border: 1px solid currentColor;
-      border-radius: 12px;
-      background: transparent;
-      font: inherit;
-      cursor: pointer;
-    }
-
-    /* 選んだ気分のボタンだけ背景を塗る */
-    .mood-button[aria-pressed="true"] {
-      background: var(--mood-color);
-      color: #151733;
-    }
-
-    .add-star {
-      width: 100%;
-      background: #d8c9ff;
-      color: #151733;
-    }
-
-    .add-star:disabled {
-      opacity: 0.55;
-      cursor: default;
-    }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>ほしつみ</h1>
-
-    <!-- 保存済みの星はページを開いたときに追加する -->
-    <button type="button" id="jar" class="jar"
-            aria-label="星が0個入った瓶。日記をランダムに表示"></button>
-    <p id="random-diary" class="random-diary" aria-live="polite"></p>
-
-    <section class="diary" aria-label="日記と気分">
-      <label for="diary">日記</label>
-      <textarea id="diary" rows="3"></textarea>
-
-      <fieldset>
-        <legend>気分</legend>
-        <div class="mood-buttons">
-          <button type="button" class="mood-button yellow"
-                  data-color="yellow" aria-pressed="false">うれしい</button>
-          <button type="button" class="mood-button blue"
-                  data-color="blue" aria-pressed="false">モヤモヤ</button>
-          <button type="button" class="mood-button pink"
-                  data-color="pink" aria-pressed="false">つかれた</button>
-        </div>
-      </fieldset>
-
-      <button type="button" id="add-star" class="add-star" disabled>
-        星にする
-      </button>
-    </section>
-  </main>
-
-  <script>
-    const jar = document.querySelector("#jar");
-    const diaryInput = document.querySelector("#diary");
-    const randomDiary = document.querySelector("#random-diary");
-    const moodButtons = document.querySelectorAll(".mood-button");
-    const addStarButton = document.querySelector("#add-star");
-
-    // localStorage では、この名前で日記の一覧を読み書きする
-    const storageKey = "hoshitsumi-diaries";
-    const moodColors = ["yellow", "blue", "pink"];
-    let selectedColor = "";
-
-    function loadDiaries() {
-      try {
-        // localStorage の文字列を日記の配列に戻す
-        const savedText = localStorage.getItem(storageKey);
-        const savedDiaries = JSON.parse(savedText ?? "[]");
-
-        if (!Array.isArray(savedDiaries)) {
-          return [];
-        }
-
-        // 日記の文と、使える気分の色がそろった項目を読み込む
-        return savedDiaries.filter((diary) =>
-          diary &&
-          typeof diary.text === "string" &&
-          diary.text.trim() !== "" &&
-          moodColors.includes(diary.color)
-        );
-      } catch {
-        // 読み込めない場合は空の瓶を表示する
-        return [];
-      }
-    }
-
-    function addStar(color) {
-      const star = document.createElement("span");
-      star.classList.add("star", color);
-      star.textContent = "★";
-      star.setAttribute("aria-hidden", "true");
-
-      // 瓶の丸い角からはみ出さない範囲で、横と縦の位置を決める
-      const starSize = 48;
-      const padding = 24;
-      const availableWidth = jar.clientWidth - starSize - padding * 2;
-      const availableHeight = jar.clientHeight - starSize - padding * 2;
-      star.style.left = `${padding + Math.random() * availableWidth}px`;
-      star.style.top = `${padding + Math.random() * availableHeight}px`;
-
-      jar.append(star);
-      jar.setAttribute(
-        "aria-label",
-        `星が${jar.childElementCount}個入った瓶。日記をランダムに表示`
-      );
-    }
-
-    // ページを開いたら、保存した日記1件につき星を1個表示する
-    const diaries = loadDiaries();
-    diaries.forEach((diary) => addStar(diary.color));
-
-    moodButtons.forEach((button) => {
-      button.addEventListener("click", () => {
-        selectedColor = button.dataset.color;
-
-        // 押したボタンだけを選択状態にする
-        moodButtons.forEach((moodButton) => {
-          moodButton.setAttribute("aria-pressed", moodButton === button);
-        });
-
-        addStarButton.disabled = false;
-      });
+    // 押したボタンだけを選択状態にし、ほかのボタンの選択を外す
+    moodButtons.forEach((moodButton) => {
+      moodButton.setAttribute("aria-pressed", moodButton === button);
     });
 
-    addStarButton.addEventListener("click", () => {
-      // 空白や改行だけの日記も、空の日記として扱う
-      const diaryText = diaryInput.value;
-      if (!diaryText.trim() || !selectedColor) {
-        return;
-      }
+    addStarButton.disabled = false;
+  });
+});
 
-      const newDiary = { text: diaryText, color: selectedColor };
+addStarButton.addEventListener("click", () => {
+  // 空白や改行だけの日記も空として扱う。保存する文の改行はそのまま残す
+  const diaryText = diaryInput.value;
+  if (!diaryText.trim() || !selectedColor) {
+    return;
+  }
 
-      try {
-        // 新しい日記を加えた一覧を文字列にして保存する
-        const updatedDiaries = [...diaries, newDiary];
-        localStorage.setItem(storageKey, JSON.stringify(updatedDiaries));
-      } catch {
-        // 保存できなかったときは、書いた文を入力欄に残す
-        alert("日記を保存できませんでした。");
-        return;
-      }
+  const newDiary = { text: diaryText, color: selectedColor };
 
-      // 保存できたら星を1個増やし、日記欄を空にする
-      diaries.push(newDiary);
-      addStar(newDiary.color);
-      diaryInput.value = "";
-    });
+  try {
+    // 新しい日記を加えた一覧を作り、文字列に変えて localStorage に保存する
+    const updatedDiaries = [...diaries, newDiary];
+    localStorage.setItem(storageKey, JSON.stringify(updatedDiaries));
+  } catch {
+    // 保存できなかったときは処理を止め、書いた文を入力欄に残す
+    alert("日記を保存できませんでした。");
+    return;
+  }
 
-    jar.addEventListener("click", () => {
-      if (diaries.length === 0) {
-        return;
-      }
+  // 保存できてから、画面で使う一覧と瓶を更新し、日記欄を空にする
+  diaries.push(newDiary);
+  addStar(newDiary.color);
+  diaryInput.value = "";
+});
 
-      // 一覧の中からランダムに1件選び、瓶の下に文を表示する
-      const randomIndex = Math.floor(Math.random() * diaries.length);
-      randomDiary.textContent = diaries[randomIndex].text;
-    });
-  </script>
-</body>
-</html>
+jar.addEventListener("click", () => {
+  // 保存した日記がなければ、表示欄は空のままにする
+  if (diaries.length === 0) {
+    return;
+  }
+
+  // 日記の件数に合わせて、0 から最後の番号までの中から1つ選ぶ
+  const randomIndex = Math.floor(Math.random() * diaries.length);
+
+  // 選んだ日記を、HTML として解釈せず文字として表示する
+  randomDiary.textContent = diaries[randomIndex].text;
+});
