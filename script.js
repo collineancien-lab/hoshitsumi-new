@@ -12,9 +12,12 @@ const moodColors = ["yellow", "blue", "pink"];
 // ページを開いた直後は、まだ気分の色が選ばれていない
 let selectedColor = "";
 
+// 1段の中で、まだ星を置いていない横の位置を覚えておく
+const openColumns = [];
+
 function loadDiaries() {
   try {
-    // localStorage には文字列で保存されているので、日記の配列に戻す
+    // localStorage に保存された文字列を、日記の配列に戻す
     // まだ保存していなければ、空の配列から始める
     const savedText = localStorage.getItem(storageKey);
     const savedDiaries = JSON.parse(savedText ?? "[]");
@@ -43,15 +46,46 @@ function addStar(color) {
   star.textContent = "★";
   star.setAttribute("aria-hidden", "true");
 
-  // 星の大きさと両側の余白を引いて、星を動かせる範囲を求める
+  // CSS と同じ星の大きさを使い、瓶の丸い角を避けるための余白を取る
   const starSize = 48;
   const padding = 24;
   const availableWidth = jar.clientWidth - starSize - padding * 2;
   const availableHeight = jar.clientHeight - starSize - padding * 2;
 
-  // 丸い角を避けるための余白を残し、横と縦の位置を別々に選ぶ
-  star.style.left = `${padding + Math.random() * availableWidth}px`;
-  star.style.top = `${padding + Math.random() * availableHeight}px`;
+  // 1段に3個ずつ置く。段の間隔を星より少し狭くして、軽く重ねる
+  const columnsPerRow = 3;
+  const rowSpacing = 36;
+  const rowCount = Math.floor(availableHeight / rowSpacing) + 1;
+
+  // 追加前の星の数から、底から数えて何段目かを決める
+  // 一番上の段まで埋まったら、底の段に戻って重ねていく
+  const starCount = jar.childElementCount;
+  const row = Math.floor(starCount / columnsPerRow) % rowCount;
+
+  // 新しい段では、左・中央・右の3か所を候補にする
+  if (openColumns.length === 0) {
+    openColumns.push(0, 1, 2);
+  }
+
+  // 候補をランダムに1つ選んで取り除くと、同じ段の同じ位置に集中しにくい
+  const columnIndex = Math.floor(Math.random() * openColumns.length);
+  const [column] = openColumns.splice(columnIndex, 1);
+
+  // 横位置を少しずらし、瓶の内側に収まる範囲に調整する
+  const columnSpacing = availableWidth / (columnsPerRow - 1);
+  const horizontalOffset = Math.random() * 12 - 6;
+  const left = Math.max(
+    padding,
+    Math.min(padding + availableWidth, padding + column * columnSpacing + horizontalOffset)
+  );
+
+  // CSS の top は上からの距離なので、底の位置から段の高さを引く
+  // 少しだけ上にずらして高さにばらつきを出し、上端の余白は保つ
+  const bottomRowTop = padding + availableHeight;
+  const top = Math.max(padding, bottomRowTop - row * rowSpacing - Math.random() * 6);
+
+  star.style.left = `${left}px`;
+  star.style.top = `${top}px`;
 
   // 瓶に星を飾り、読み上げ用のラベルも実際の星の数に合わせる
   jar.append(star);
